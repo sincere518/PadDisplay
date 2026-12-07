@@ -82,11 +82,13 @@ struct ContentView: View {
             ToolbarItem(placement: .primaryAction) {
                 HStack(spacing: 8) {
                     Text("自动匹配").font(.callout)
-                    Toggle("自动匹配设备", isOn: $model.automatic).labelsHidden()
+                    Toggle("自动匹配设备", isOn: $model.matchingAutomatically).labelsHidden()
                         .accessibilityLabel("自动匹配设备").toggleStyle(.switch).controlSize(.small)
                         .disabled(model.shuttingDown)
-                        .help("按当前单个连接设备的配置自动调整屏幕。")
+                        .help("开启后按当前连接设备的配置自动调整屏幕。")
                 }
+                .fixedSize()
+                .padding(.horizontal, 10)
             }
             if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
             ToolbarItem(placement: .primaryAction) {
