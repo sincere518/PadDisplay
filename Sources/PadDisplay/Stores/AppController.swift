@@ -52,6 +52,10 @@ final class AppController {
 
     var sessionPaused: Bool { suspended }
     var manualMode: Bool { manual != nil }
+    var matchingAutomatically: Bool {
+        get { automatic && !manualMode && !sessionPaused }
+        set { automatic = newValue }
+    }
     var connectionCount: Int { tracker.controllerCount }
     var favorites: [DeviceProfile] { Array(profiles.filter { $0.favorite && $0.enabled && $0.validationError == nil }.prefix(9)) }
     var currentProfile: DeviceProfile? {
@@ -201,7 +205,7 @@ final class AppController {
             return
         }
         if let manual { display.request(manual); return }
-        guard automatic, !suspended else { display.request(nil); return }
+        guard matchingAutomatically else { display.request(nil); return }
         switch DeviceDecision.resolve(names: controllers, controllerCount: tracker.controllerCount, profiles: profiles) {
         case .use(let profile):
             if let error = profile.validationError { notice = error; display.request(nil) }

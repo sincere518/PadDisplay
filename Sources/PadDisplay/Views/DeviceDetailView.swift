@@ -24,7 +24,7 @@ struct DeviceDetailView: View {
                     HStack(spacing: 14) { title; badge }
                     VStack(alignment: .leading, spacing: 10) { title; badge }
                 }
-                Text(live ? (model.manualMode ? "手动配置已应用；恢复后可继续自动匹配。" : "已自动应用此设备的屏幕配置。") : "查看保存的配置，不会切换当前正在使用的屏幕。")
+                Text(live ? (model.manualMode ? "手动配置已应用。打开右上角的“自动匹配”即可恢复自动调整。" : "已自动应用此设备的屏幕配置。") : "查看保存的配置，不会切换当前正在使用的屏幕。")
                     .font(.callout).foregroundStyle(.secondary)
             }
             HStack(spacing: 36) {

@@ -3,12 +3,15 @@ import Foundation
 public enum UUControllerParser {
     private static let countPattern = try! NSRegularExpression(pattern: #"当前有\s*(\d+)\s*台设备正在控制此电脑"#)
 
-    public static func controllerCount(in headers: [String]) -> Int? {
-        headers.compactMap { header -> Int? in
+    public static func controllerCount(in headers: [String], tables: [[String]] = []) -> Int? {
+        let reported = headers.compactMap { header -> Int? in
             guard let match = countPattern.firstMatch(in: header, range: NSRange(header.startIndex..., in: header)),
                   let range = Range(match.range(at: 1), in: header) else { return nil }
             return Int(header[range])
         }.max()
+        // UU 可能在详情和悬浮面板中同时展示同一批连接。单表内的同名行仍是独立连接。
+        guard reported != 0, let largestTable = tables.map(\.count).max(), largestTable > 0 else { return reported }
+        return max(reported ?? 0, largestTable, Set(tables.joined()).count)
     }
 
     public static func name(in fields: [String]) -> String? {

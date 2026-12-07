@@ -82,7 +82,7 @@ final class UUConnectionReader {
         }
         let incomplete = ConnectionReading(controllers: nil, detail: "暂时未能完整读取 UU远程界面")
         guard let elements = descendants(windows, deadline: deadline) else { return incomplete }
-        var names: [String] = []
+        var tables: [AXUIElement?: [String]] = [:]
         var titles: [String] = []
         for element in elements {
             guard Date() < deadline else { return incomplete }
@@ -93,19 +93,25 @@ final class UUConnectionReader {
                 let fields = children.compactMap { child in
                     role(child, until: deadline) == kAXStaticTextRole ? text(child, until: deadline) : nil
                 }
-                if let name = UUControllerParser.name(in: fields) { names.append(name) }
+                if let name = UUControllerParser.name(in: fields) {
+                    // AXRow 的父元素是所在的表格。未知父元素的行按同一张表保守计数。
+                    let parent = attribute(element, kAXParentAttribute, until: deadline)
+                    let table = parent.flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
+                    tables[table, default: []].append(name)
+                }
             }
         }
         guard Date() < deadline else { return incomplete }
-        let count = UUControllerParser.controllerCount(in: titles)
+        let names = Set(tables.values.joined()).sorted()
+        let count = UUControllerParser.controllerCount(in: titles, tables: Array(tables.values))
         if count == 0 {
             guard names.isEmpty else {
-                return .init(controllers: nil, detail: "UU 连接数量与设备列表不一致，正在重新检查", controllerCount: names.count)
+                return .init(controllers: nil, detail: "UU 连接数量与设备列表不一致，正在重新检查")
             }
             return .init(controllers: [], detail: "等待远程设备连接", controllerCount: 0)
         }
         if !names.isEmpty {
-            return .init(controllers: Array(Set(names)).sorted(), detail: "已识别连接设备", controllerCount: max(count ?? 0, names.count))
+            return .init(controllers: names, detail: "已识别连接设备", controllerCount: count)
         }
         if (count ?? 0) > 0 || titles.contains(where: { $0.contains("本机被控中") && !$0.contains("当前有 0 台") }) {
             return .init(controllers: nil, detail: "UU 正在被控，但尚未读到设备名称", controllerCount: count)
